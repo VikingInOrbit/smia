@@ -20,8 +20,6 @@
 - `apps` in a project's `smia.toml` gives a Python program with windows the look of its style: colours, font, spacing, rounded buttons, cards and fields
 - A style can say how programs look, in `[app]` and `[app.colors]`. Older styles work without it
 - Websites and other languages get the same values from `style.css` and `style.json`
-- The check on GitHub can use code from your private repositories, with a secret named `DEPENDENCY_TOKEN`
-- Tests that open windows also run on GitHub
 
 ## 0.3.1 Changelog and formatting rules
 
