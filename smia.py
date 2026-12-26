@@ -44,6 +44,7 @@ OLD_CHECKS = {
     "b2715a04cb44e035c3f9d6ad663e59f79067f89bd1bf7c441fbbd2e9444cdf46",
     "945852d457df2c475a113c62b3b4afd36a1cf90d729ce16813433b3c607bbfe8",
     "3b8e06ecd66425a3eb5765d56a58dddaf8008f7b5bbf222df6f2a119f0d6827d",
+    "1062e252aca84622344ed3ef4ced77cd76cb32af7420e6e012b2c63b5b27e2e3",
 }
 STYLES = tomllib.loads((BASE / "styles.toml").read_text(encoding="utf-8-sig"))
 LICENSES = sorted(path.stem for path in (BASE / "licenses").glob("*.txt"))
@@ -52,7 +53,7 @@ LICENSES = sorted(path.stem for path in (BASE / "licenses").glob("*.txt"))
 SUPPORTED = sorted(path.name for path in (BASE / "parts").iterdir() if path.is_dir())
 SHIMS = sorted(path.stem for path in (BASE / "kinds").glob("*.toml"))
 KINDS = sorted(SUPPORTED + SHIMS)
-CHECKED = {"python"}  # The kinds that check.py can check.
+CHECKED = {"python"}  # The kinds whose folders check.py checks in full.
 # The folder is named after the language, and the kind after what people type.
 FOLDERS = {"tex": "latex"}
 # For each kind: where its formatting rules go, and where they are in the Toolbox.

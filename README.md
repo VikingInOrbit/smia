@@ -99,7 +99,7 @@ my_course/
 | --- | --- |
 | Run a Python part | `uv run --package assignment-1 assignment_1` |
 | Test every Python part | `uv run --all-packages pytest` |
-| Check the Python parts as strictly as the branch requires | `smia check` |
+| Check the Python parts, C parts and documents as strictly as the branch requires | `smia check` |
 | Build and test every C part, in `c` | `cmake --workflow --preset check` |
 | Add a board and build, in a PlatformIO part | `uvx platformio project init --board uno`, then `uvx platformio run --environment uno` |
 | Build every document | `smia build` |
@@ -162,8 +162,8 @@ support has a folder in `parts` instead of a file in `kinds`.
 
 | Branch | Needs | If something is missing |
 | --- | --- | --- |
-| `main` | Tests, 90% coverage, formatting, a description on every public function and class, and no example text left | It fails |
-| `dev` | Tests and 80% coverage | You get a warning, and nothing stops |
+| `main` | Tests, 90% coverage, documents that build, formatting, a description on every public Python function and class, and no example text left | It fails |
+| `dev` | Tests, 80% coverage and documents that build | You get a warning, and nothing stops |
 | Any other | Nothing | It shows what `dev` would say |
 
 `smia check --level main` shows what `main` needs, on any branch. To change the
@@ -177,9 +177,21 @@ coverage_main = 95
 
 Every repository gets the workflow `.github/workflows/check.yml`. GitHub then runs the
 same check on `main`, on `dev` and on pull requests, and gives out versions after a merge.
-Only Python parts are checked so far. The others are listed as not checked, and never
-as passed. On GitHub they are also a warning on the run's page, because the green tick
-only counts Python.
+
+Three kinds are checked so far:
+
+| Kind | What the check does |
+| --- | --- |
+| Python | Runs the tests of each part and measures their coverage |
+| C | Builds every part, runs its tests and measures their coverage. A part's coverage counts only its own tests. The function `main` is left out, because a test program can't call it, so keep it short. A `.c` file in `src` that nothing builds is a problem |
+| LaTeX | Builds every document that uses `\documentclass{smia}`, and finds each `\ref` and `\cite` that leads nowhere |
+
+Coverage for C needs GCC or Clang. With Visual Studio's compiler the tests still run, and
+the check says that coverage was not measured. GitHub measures it, because it checks on
+Ubuntu. If CMake or XeLaTeX is missing on your computer, that counts as a problem too.
+
+The others are listed as not checked, and never as passed. On GitHub they are also a
+warning on the run's page, because the green tick doesn't count them.
 
 To make GitHub stop a merge to `main` that fails, set a rule once in each repository:
 

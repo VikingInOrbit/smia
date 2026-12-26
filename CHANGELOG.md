@@ -1,5 +1,17 @@
 # Changelog
 
+## Checks for C and LaTeX
+
+### New things
+
+- `smia check` builds and tests C parts, and measures their coverage with the same limits as for Python
+- `smia check` builds the documents, and finds references and sources that lead nowhere
+
+### Changes
+
+- A project with C parts or documents can now fail its check on `main` where it passed before
+- GitHub installs LaTeX for the check when a project has documents, so that check takes longer. `smia update` on your computer brings the new workflow
+
 ## Private code, window tests and dev
 
 ### New things
