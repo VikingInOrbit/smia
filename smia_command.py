@@ -11,6 +11,7 @@ Anywhere in a project:
   smia build [FILE]       build the documents
   smia check              check the code as strictly as the branch requires
   smia format [--check]   format the code, or only check it
+  smia changelog NAME     start an entry in CHANGELOG.md for what you change
   smia version            show the versions that GitHub gave the project and its parts
 """
 
@@ -20,7 +21,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 FROM_ANYWHERE = {"new", "adopt", "reload"}
-IN_A_PROJECT = {"add", "update", "build", "check", "format", "version"}
+IN_A_PROJECT = {"add", "update", "build", "check", "format", "version", "changelog"}
 
 
 def find_project(start: Path) -> Path | None:

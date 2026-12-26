@@ -1,4 +1,4 @@
-# Runs the tests on Ubuntu and Windows, and then gives out a version. The tests get
+# Runs the tests on Ubuntu, Windows and macOS, and then gives out a version. The tests get
 # the test style and the Toolbox from the addresses in styles.toml and toolbox.toml.
 #
 # As in a project, a failing test on dev is a warning, and main has a rule on GitHub
@@ -21,6 +21,7 @@ jobs:
         include:
           - { system: ubuntu-24.04, python: "3.11" }
           - { system: windows-2025, python: "3.14" }
+          - { system: macos-26, python: "3.14" }
     runs-on: ${{ matrix.system }}
     env:
       ON_DEV: ${{ (github.base_ref || github.ref_name) == 'dev' }}
@@ -41,11 +42,11 @@ jobs:
           sudo apt-get install --yes --no-install-recommends \
             texlive-xetex texlive-latex-extra texlive-science texlive-pictures fonts-liberation
 
-      # Without LaTeX, the test that builds a PDF is skipped on Windows.
+      # Without LaTeX, the test that builds a PDF is skipped on Windows and macOS.
       - name: Run the tests
         continue-on-error: ${{ env.ON_DEV == 'true' }}
         run: >
-          uv run --python ${{ matrix.python }} pytest -ra
+          uv run --python ${{ matrix.python }} pytest -ra -n auto
           --cov --cov-report=term-missing --cov-fail-under=${{ env.ON_DEV == 'true' && 80 || 90 }}
 
   # One name for all the tests, which the rule on main can require.
@@ -54,7 +55,14 @@ jobs:
     needs: test
     runs-on: ubuntu-24.04
     steps:
-      - run: test "${{ needs.test.result }}" = success
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # with every tag, for the changelog
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Remind of the changelog
+        run: uv run project/changelog.py --check
+      - name: Require that the tests passed
+        run: test "${{ needs.test.result }}" = success
 
   # A merge to dev raises PATCH, and a merge from dev to main raises MINOR.
   version:

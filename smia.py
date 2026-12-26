@@ -36,7 +36,10 @@ BRANCH = "smia-style"
 WORKFLOW = ".github/workflows/update-style.yml"
 CHECK = ".github/workflows/check.yml"
 # The check workflow before GitHub gave out versions. It is replaced if nobody changed it.
-OLD_CHECK = "7a0cbd0214c205784a9f4b6be387f6301c012ecab46414068443592362245464"
+OLD_CHECKS = {
+    "7a0cbd0214c205784a9f4b6be387f6301c012ecab46414068443592362245464",
+    "b2715a04cb44e035c3f9d6ad663e59f79067f89bd1bf7c441fbbd2e9444cdf46",
+}
 STYLES = tomllib.loads((BASE / "styles.toml").read_text(encoding="utf-8-sig"))
 LICENSES = sorted(path.stem for path in (BASE / "licenses").glob("*.txt"))
 # A kind in parts comes with starting code. One in kinds is only a folder with rules for
@@ -284,27 +287,40 @@ def is_public(settings: dict) -> bool:
     return visibility == "public" or os.environ.get("REPOSITORY_IS_PRIVATE") == "false"
 
 
-def toolbox_files(names: set[str]) -> dict[str, bytes]:
-    """Return files from the Toolbox, in the version that this smia names."""
+def toolbox_files(names: set[str], chosen: str | None = None) -> dict[str, bytes]:
+    """Return files from the Toolbox.
+
+    They are from the chosen version, which is the project's toolbox_version. Without one,
+    a copy of the Toolbox in smia comes first, and then the version that this smia names.
+    """
     if not names:
         return {}
     toolbox = read_toml(BASE / "toolbox.toml")
-    folder = BASE / "toolbox"  # A copy here comes first, as for the styles.
+    folder = BASE / "toolbox"
     if not folder.is_dir():
         folder = BASE / toolbox["address"]
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
-        if not folder.is_dir():
-            if "version" not in toolbox:
-                raise Problem(
-                    "The Toolbox is not where toolbox.toml in smia says. A Git "
-                    "address also needs a version line there."
-                )
-            folder = Path(temporary) / "toolbox"
-            try:
-                download(toolbox["address"], toolbox["version"], folder)
-            except DownloadError as error:
-                raise Problem(str(error)) from None
+    if folder.is_dir() and not chosen:
         return {name: (folder / name).read_bytes() for name in names}
+    version = chosen or toolbox.get("version")
+    if not version:
+        raise Problem(
+            "The Toolbox is not where toolbox.toml in smia says. A Git "
+            "address also needs a version line there."
+        )
+    source = str(folder) if (folder / ".git").exists() else toolbox["address"]
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
+        folder = Path(temporary) / "toolbox"
+        try:
+            download(source, version, folder)
+            files = {name: (folder / name).read_bytes() for name in names}
+        except DownloadError as error:
+            raise Problem(str(error)) from None
+        except FileNotFoundError as error:
+            missing = Path(error.filename).relative_to(folder).as_posix()
+            raise Problem(f"Version {version} of the Toolbox has no {missing}.") from None
+    if chosen:
+        print(f"Formatting rules: {version}", flush=True)
+    return files
 
 
 def rules_in_use(repository: Path, record: dict[str, str]) -> dict[str, str]:
@@ -421,13 +437,14 @@ def wanted_files(settings: dict, rules: dict[str, str] | None = None) -> dict[st
             "format.py",
             "update.py",
             "version.py",
+            "changelog.py",
         )
     }
     files |= {f"{INSTALLED}/{name}": content for name, content in style_files(settings).items()}
     unchecked = sorted(FOLDERS.get(kind, kind) for kind in KINDS if kind not in CHECKED)
     files[NOT_CHECKED] = (json.dumps(unchecked, indent=2) + "\n").encode()
     rules = rules or {}
-    toolbox = toolbox_files(set(rules.values()))
+    toolbox = toolbox_files(set(rules.values()), settings.get("toolbox_version"))
     files |= {name: toolbox[source] for name, source in rules.items()}
     if "license" in settings:
         files["LICENSE"] = license_text(settings)
@@ -485,7 +502,7 @@ def add_workflow(repository: Path, workflow: str = WORKFLOW) -> bool:
     path = repository / workflow
     if "GITHUB_ACTIONS" in os.environ:
         return False
-    if path.exists() and fingerprint(plain(workflow, path.read_bytes())) != OLD_CHECK:
+    if path.exists() and fingerprint(plain(workflow, path.read_bytes())) not in OLD_CHECKS:
         return False
     if workflow == WORKFLOW and "smia_version" not in read_toml(repository / SETTINGS):
         return False
@@ -557,7 +574,7 @@ def write_settings(repository: Path, settings: dict) -> None:
 
 
 def where_from(style: dict[str, str]) -> dict[str, str]:
-    """Return where this smia is, with its version if it and the style have one.
+    """Return where this smia is, and the versions to use if it and the style have one.
 
     A style without versions is only on this computer, so a project that uses it
     has to use the smia that is here too.
@@ -565,7 +582,9 @@ def where_from(style: dict[str, str]) -> dict[str, str]:
     try:
         version = newest_tag(BASE, "--points-at", "HEAD")
         if version and "style_version" in style and not git(BASE, "status", "--porcelain"):
-            return {"smia": git(BASE, "remote", "get-url", "origin"), "smia_version": version}
+            found = {"smia": git(BASE, "remote", "get-url", "origin"), "smia_version": version}
+            rules = newest_version(read_toml(BASE / "toolbox.toml")["address"])
+            return found | ({"toolbox_version": rules} if rules else {})
     except Problem:
         pass
     return {"smia": BASE.as_posix()}
@@ -711,7 +730,8 @@ def add(options: argparse.Namespace) -> None:
     if kind in RULES:
         rules, source = (text.replace("@name@", name) for text in RULES[kind])
         if not (repository / rules).exists():
-            files[rules] = plain(rules, toolbox_files({source})[source])
+            chosen = read_toml(repository / SETTINGS).get("toolbox_version")
+            files[rules] = plain(rules, toolbox_files({source}, chosen)[source])
             record[rules] = fingerprint(files[rules])
         elif rules not in record:
             print(f"Kept your own {rules}.")

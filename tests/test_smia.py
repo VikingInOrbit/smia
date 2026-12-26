@@ -324,6 +324,7 @@ def test_adopt_leaves_documents_and_the_old_branch_alone(smia, old):
         "smia.toml",
         ".smia/add.py",
         ".smia/build.py",
+        ".smia/changelog.py",
         ".smia/check.py",
         ".smia/format.py",
         ".smia/update.py",
@@ -975,6 +976,93 @@ def test_a_new_part_starts_as_a_preview_on_dev(hosted):
     assert hosted.push("main") == {"v0.2.0", "c/extra/v0.1.0"}
 
 
+def changelog(repository: Path, *arguments: str) -> str:
+    """Run the changelog command, which must work, and return what it printed."""
+    result = run(sys.executable, ".smia/changelog.py", *arguments, cwd=repository)
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+def write_entry(repository: Path, name: str, section: str, point: str) -> None:
+    """Start an entry, and write one point in it."""
+    assert f"Added '{name}'" in changelog(repository, name)
+    path = repository / "CHANGELOG.md"
+    text = path.read_text(encoding="utf-8")
+    empty = f"### {section}\n\n-\n"
+    path.write_text(text.replace(empty, empty[:-1] + f" {point}\n", 1), encoding="utf-8")
+
+
+def headings(repository: Path) -> list[str]:
+    text = (repository / "CHANGELOG.md").read_text(encoding="utf-8")
+    return [line for line in text.splitlines() if line.startswith("## ")]
+
+
+def test_the_changelog_gets_its_numbers_from_main(hosted):
+    folder = hosted.folder
+    write_entry(folder, "Lib update", "New things", "app1: a motor")
+    hosted.work("dev", APP1)
+    assert hosted.push("dev") == {"v0.1.1", "python/app1/v0.1.1"}
+    git(folder, "fetch", "--tags")
+    assert "nothing new to number" in changelog(folder)  # A preview gives no number.
+    hosted.merge("dev", "main")
+    assert "v0.2.0" in hosted.push("main")
+    git(folder, "switch", "dev")
+    git(folder, "fetch", "--tags")
+    write_entry(folder, "Lib update", "Bug fixes", "app1: the motor stops")
+    assert headings(folder) == ["## Lib update", "## 0.2.0 Lib update"]
+    hosted.work("dev", APP1)
+    hosted.push("dev")
+    hosted.merge("dev", "main")
+    assert "v0.3.0" in hosted.push("main")
+    git(folder, "fetch", "--tags")
+    changelog(folder)
+    assert headings(folder) == ["## 0.3.0 Lib update", "## 0.2.0 Lib update"]
+
+
+def test_an_old_changelog_is_kept(report):
+    path = report / "CHANGELOG.md"
+    old = "# Updates\r\n\r\n## 1.0.0 Start\r\n\r\n# template\r\n\r\n## x.x.x update\r\n"
+    path.write_bytes(old.encode())
+    changelog(report, "Next")
+    new = path.read_bytes().decode()
+    assert new.startswith("# Updates\r\n\r\n## Next\r\n") and new.endswith(old[13:])
+    assert "\n" not in new.replace("\r\n", "")
+
+
+def test_the_check_reminds_of_the_changelog(hosted):
+    folder = hosted.folder
+    git(folder, "fetch", "--tags")
+    assert changelog(folder, "--check") == ""  # Nothing changed.
+    hosted.work("dev", APP1)
+    assert "says nothing about what changed after 0.1.0" in changelog(folder, "--check")
+    assert "REMINDER: CHANGELOG.md says nothing" in check(folder)[1]
+    changelog(folder, "Empty")
+    assert "says nothing" in changelog(folder, "--check")
+    write_entry(folder, "Motor", "Breaking changes", "app1: other names")
+    assert "consider a major version" in changelog(folder, "--check")
+    versions(folder, "project", "major")
+    assert changelog(folder, "--check") == ""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in for gh is a shell script")
+def test_github_shows_the_new_entries_as_a_release(hosted, tmp_path, monkeypatch):
+    fake = tmp_path / "bin/gh"
+    fake.parent.mkdir()
+    fake.write_text(f'#!/bin/sh\necho "$@" >> {tmp_path}/call\ncat >> {tmp_path}/call\n')
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+    write_entry(hosted.folder, "Motor", "New things", "app1: a motor")
+    hosted.work("dev", APP1)
+    hosted.push("dev")
+    assert not (tmp_path / "call").exists()
+    hosted.merge("dev", "main")
+    hosted.push("main")
+    assert (tmp_path / "call").read_text() == (
+        "release create v0.2.0 --verify-tag --title v0.2.0 Motor --notes-file -\n"
+        "### New things\n\n- app1: a motor"
+    )
+
+
 def test_a_new_project_gets_the_newest_version_from_main(released, smia, tmp_path):
     """A preview from dev is not offered, though its number is higher."""
     for folder in (released, released / "styles/test"):
@@ -1099,10 +1187,43 @@ def test_formatting_rules_follow_the_toolbox(base, course):
     assert result.returncode and "c/.clang-format" in result.stderr
 
 
-def test_rules_come_with_the_smia_version(released, course):
-    rules = released / "toolbox/python/ruff.toml"
+def new_rules(base: Path) -> None:
+    """Publish v0.2.0 of the Toolbox, with other rules for Python."""
+    rules = base / "toolbox/python/ruff.toml"
     rules.write_text(rules.read_text().replace("100", "88"))
-    release(released / "toolbox", "v0.2.0")
+    release(base / "toolbox", "v0.2.0")
+
+
+def test_a_project_chooses_its_formatting_rules(released, course):
+    new_rules(released)
+    assert "Already up to date" in update(course).stdout
+    change_setting(course, 'toolbox_version = "v0.1.0"', 'toolbox_version = "v0.2.0"')
+    result = update(course)
+    assert result.returncode == 0 and "Formatting rules: v0.2.0" in result.stdout, result.stderr
+    assert "88" in (course / "python/ruff.toml").read_text()
+    assert "Already up to date" in update(course).stdout
+    (course / "c/.clang-format").unlink()
+    assert add(course, "c", "later").returncode == 0
+    change_setting(course, 'toolbox_version = "v0.2.0"', 'toolbox_version = "v9.0.0"')
+    result = update(course)
+    assert result.returncode and "Could not get version v9.0.0" in result.stderr
+
+
+def test_a_local_smia_can_also_use_one_toolbox_version(released, course):
+    new_rules(released)
+    settings = course / "smia.toml"
+    text = settings.read_text(encoding="utf-8")
+    text = re.sub(r"^smia.*\n", "", text, flags=re.MULTILINE)
+    settings.write_text(f'{text}smia = "{released.as_posix()}"\n', encoding="utf-8")
+    assert "Already up to date" in update(course).stdout
+    change_setting(course, 'toolbox_version = "v0.1.0"\n', "")
+    assert "python/ruff.toml" in update(course).stdout
+
+
+def test_rules_come_with_the_smia_version(released, course):
+    """This is for a project without its own toolbox_version line."""
+    change_setting(course, 'toolbox_version = "v0.1.0"\n', "")
+    new_rules(released)
     assert "Already up to date" in update(course).stdout
     change = released / "toolbox.toml"
     change.write_text(change.read_text().replace("v0.1.0", "v0.2.0"))

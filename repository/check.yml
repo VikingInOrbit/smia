@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # with every tag, for the changelog
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run .smia/check.py
 

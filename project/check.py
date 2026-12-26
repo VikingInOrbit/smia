@@ -19,6 +19,9 @@ this at the end of smia.toml:
     coverage_dev = 80
     coverage_main = 90
 
+CHANGELOG.md should say what changed. You are reminded of it, on every branch,
+but it never stops anything.
+
 Only Python parts are checked so far. The others are listed as not checked.
 """
 
@@ -31,6 +34,10 @@ import sys
 import tempfile
 import tomllib
 from pathlib import Path
+
+sys.dont_write_bytecode = True  # Keeps a cache folder out of .smia.
+
+from changelog import remind
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 COVERAGE = {"dev": 80, "main": 90}
@@ -221,6 +228,8 @@ def main() -> None:
         print("\nThe whole repository", flush=True)
         problems = formatting_problems() + unfinished_texts([REPOSITORY / "README.md"])
         failures += show(problems, stops)
+
+    remind()
 
     others = [
         name_of(path)

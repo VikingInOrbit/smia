@@ -33,6 +33,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # Keeps a cache folder out of .smia.
+
 REPOSITORY = Path(__file__).resolve().parent.parent
 PROJECT = "project"
 FIRST = "0.1.0"
@@ -211,6 +213,7 @@ def publish() -> None:
     if "GITHUB_ACTIONS" not in os.environ or branch not in ("dev", "main"):
         sys.exit("GitHub gives out the versions, after a merge to dev or main.")
     before, merged = os.environ.get("BEFORE", ""), os.environ.get("MERGED", "").split()
+    since = last_published(before)
     for _ in range(ATTEMPTS):
         chosen = versions_to_publish(branch, before, merged)
         if not chosen:
@@ -230,6 +233,8 @@ def publish() -> None:
             if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
                 with Path(summary).open("a", encoding="utf-8") as file:
                     file.write(f"{text}\n")
+            if branch == "main" and PROJECT in chosen:
+                release_on_github(chosen[PROJECT], since)
             return
         # A merge to the other branch may have taken a number in the meantime.
         git("tag", "--delete", *tags)
@@ -237,16 +242,46 @@ def publish() -> None:
     sys.exit("The versions could not be published. The reason is above.")
 
 
+def main_branch() -> str | None:
+    """Return the name of main, as it is on GitHub if that is known."""
+    for name in ("origin/main", "main"):
+        if git("rev-parse", "--verify", "--quiet", name, needed=False):
+            return name
+    return None
+
+
+def release_on_github(version: str, since: str | None) -> None:
+    """Show the new entries of the changelog under Releases. The tag is there already."""
+    from changelog import new_entries  # It needs this file, so it can't be at the top.
+
+    entries = [entry for entry in new_entries(since) if entry.written()]
+    if not entries:
+        return
+    title = f"{tag_of(PROJECT, version)} {', '.join(entry.name for entry in entries)}"
+    several = len(entries) > 1
+    notes = "\n\n".join(
+        f"## {entry.name}\n\n{entry.text()}" if several else entry.text() for entry in entries
+    )
+    command = ["gh", "release", "create", tag_of(PROJECT, version), "--verify-tag"]
+    result = subprocess.run(
+        [*command, "--title", title, "--notes-file", "-"],
+        cwd=REPOSITORY,
+        input=notes,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    if result.returncode:
+        print("::warning title=No release::The version is published, but not its changelog.")
+
+
 def show_versions(versions: dict[str, tuple[Path, str]]) -> None:
     """Print a table with the newest version from main, and the preview if it is newer."""
-    branches = ("origin/main", "main")
-    known = [
-        name for name in branches if git("rev-parse", "--verify", "--quiet", name, needed=False)
-    ]
+    branch = main_branch()
     rows = [("", "main", "dev")]
     for name, (_, in_file) in versions.items():
         last = newest(name)
-        released = newest(name, "--merged", known[0]) if known else None
+        released = newest(name, "--merged", branch) if branch else None
         preview = last if last != released else None
         rows.append((name, released or ("-" if last else f"({in_file})"), preview or ""))
     width = max(len(row[0]) for row in rows)
