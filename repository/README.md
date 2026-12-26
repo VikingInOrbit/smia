@@ -81,10 +81,30 @@ uv run .smia/version.py my_program major
 The first shows every version. For a MAJOR version, run one of the others on `dev`
 and commit, before the merge into `main`.
 
+- Merge `dev` into `main` with "Create a merge commit". After a squash, Git no longer
+  sees that `main` has the work, and the next merge gets conflicts.
 - A preview from `dev` may have failed its checks. Use versions from `main` for real work.
 - A published version never changes. If it is wrong, make a new one.
 - The number in `VERSION` or `pyproject.toml` is the lowest that the next version
   from `main` can get. The tags say which versions there are.
+
+### What changed
+
+`CHANGELOG.md` says what is new in each version. Start an entry when you change
+something, and fill it in:
+
+```
+uv run .smia/changelog.py "State machine"
+```
+
+It has the headings new things, bug fixes, changes and breaking changes. Leave the ones
+you don't need empty, and say which part each point is about. Leave the number out too.
+GitHub decides it when `dev` is merged into `main`, and shows the entry with its number
+under Releases. The next time you start an entry, the older ones get their numbers in
+the file.
+
+The check reminds you if there is no entry, or if breaking changes may deserve a MAJOR
+version. It never stops a merge.
 
 ## Change the settings
 

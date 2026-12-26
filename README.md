@@ -103,7 +103,8 @@ STM32CubeMX makes the project files for your chip, so an STM32 part starts with
 only the `app` folder and a README that shows how to connect the two.
 
 The formatting rules come from the Toolbox, a repository of its own with a folder
-per language. `toolbox.toml` says where it lives. Folders named `vendor` or
+per language. `toolbox.toml` says where it lives. To give a project new rules, raise
+`toolbox_version` in its `smia.toml`, run `smia update`, and then `smia format`. Folders named `vendor` or
 `third_party`, and everything STM32CubeMX makes, are left alone.
 
 The files a part starts with are in `parts`.
@@ -198,7 +199,8 @@ license = "MIT"
 copyright_holder = "Your Name"
 copyright_year = 2026
 smia = "https://github.com/VikingInOrbit/smia.git"
-smia_version = "v0.1.0"
+smia_version = "v0.4.0"
+toolbox_version = "v0.1.0"
 ```
 
 After changing it, run this in the repository:
@@ -214,11 +216,12 @@ difference and changes nothing.
 
 `smia reload path/to/repository` does the same for another repository.
 
-There are two versions, because they change separately: `style_version` is the
-look, and `smia_version` is the page layout, the
-formatting rules and the tool. `new` fills in both
-when there are versions to name. While they are missing, the folders on this
-computer are used as they are.
+There are three versions, because they change separately. `style_version` is the look,
+`toolbox_version` is the formatting rules, and `smia_version` is the page layout and the
+tool. `new` fills them in when there are versions to name. While `style_version` and
+`smia_version` are missing, the folders on this computer are used as they are. Without
+`toolbox_version`, the rules are those that smia names. That line needs smia v0.4.0 or
+newer.
 
 ## Change a style
 
@@ -314,6 +317,8 @@ every project made with it, so nobody makes them by hand:
 
 - Choose MAJOR when old projects need changes to keep working, or when you want to
   mark a big step.
+- Merge `dev` into `main` with "Create a merge commit". After a squash, Git no longer
+  sees that `main` has the work, and the next merge gets conflicts.
 - A preview from `dev` may have failed its checks. smia only offers projects the
   versions on `main`.
 - A published version never changes. If it is wrong, make a new one.
@@ -336,6 +341,24 @@ and a file named `VERSION` for the project and all other parts.
 An older project gets all this from `smia update` on your computer. The Toolbox and the
 styles still get their tags by hand.
 
+### What changed
+
+`CHANGELOG.md` says what is new in each version. Start an entry when you change
+something, and fill it in:
+
+```
+smia changelog "State machine"
+```
+
+It has the headings new things, bug fixes, changes and breaking changes. Leave the ones
+you don't need empty, and say which part each point is about. Leave the number out too.
+GitHub decides it when `dev` is merged into `main`, and shows the entry with its number
+under Releases. The next time you start an entry, the older ones get their numbers in
+the file.
+
+The check reminds you if there is no entry, or if breaking changes may deserve a MAJOR
+version. It never stops a merge.
+
 ## Run the tests
 
 ```
@@ -343,7 +366,7 @@ uv run pytest
 ```
 
 They use the test style only. Without XeLaTeX or CMake, the tests that need them
-are skipped. GitHub runs them on Windows and Ubuntu, with the same rules as for
+are skipped. GitHub runs them on Windows, Ubuntu and macOS, with the same rules as for
 projects: 90% coverage for `main`, and only warnings on `dev`.
 
 ## License
