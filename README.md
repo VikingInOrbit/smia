@@ -187,6 +187,29 @@ rule needs GitHub Pro, which is
 [free for students](https://education.github.com/pack). Without it, a failing check
 still shows a red cross.
 
+### Use code from a private repository
+
+A Python part can use a part of another repository, at one exact version:
+
+```
+uv add --package my_program "shared @ git+https://github.com/you/shared@python/shared/v0.1.0#subdirectory=python/shared"
+```
+
+On GitHub, the check needs permission to read that repository if it is private:
+
+1. [Make a token](https://github.com/settings/personal-access-tokens/new?name=Read+shared+code&contents=read&expires_in=366)
+   that can only read. Choose "Only select repositories", and pick the ones with
+   shared code.
+2. Save it in each repository that uses the code. This asks for the token, so it
+   doesn't end up in your terminal's history:
+
+   ```
+   gh secret set DEPENDENCY_TOKEN --repo you/my_repository
+   ```
+
+The token stops working after a year. Make a new one then, and run step 2 again.
+The tests never see the token.
+
 ## Change a repository's settings
 
 Each repository has a `smia.toml`:

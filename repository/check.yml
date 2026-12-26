@@ -16,12 +16,34 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    env:
+      UV_PYTHON_PREFERENCE: only-managed # The one in Ubuntu can't open windows.
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # with every tag, for the changelog
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv run .smia/check.py
+
+      # Only this step gets the token, so the tests never see it.
+      - name: Get the code this project uses
+        if: hashFiles('pyproject.toml') != ''
+        env:
+          # Only needed for private repositories: a token that can read them.
+          DEPENDENCY_TOKEN: ${{ secrets.DEPENDENCY_TOKEN }}
+        run: |
+          if [ -n "$DEPENDENCY_TOKEN" ]; then
+            login=$(printf 'x-access-token:%s' "$DEPENDENCY_TOKEN" | base64 --wrap=0)
+            echo "::add-mask::$login"
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader
+            export GIT_CONFIG_VALUE_0="Authorization: Basic $login"
+          fi
+          unset DEPENDENCY_TOKEN
+          uv sync --all-packages ||
+            echo "::warning title=Missing code::If this project uses private repositories, it needs a secret named DEPENDENCY_TOKEN that can read them."
+
+      - name: Check
+        run: uv run .smia/check.py
 
   # A merge to dev raises PATCH, and a merge from dev to main raises MINOR.
   version:

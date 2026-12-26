@@ -1108,6 +1108,17 @@ def test_the_checks_leave_the_look_alone(smia, base, report):
     assert (report / LOOK).read_bytes() == before
 
 
+@pytest.mark.skipif(not shutil.which("xvfb-run"), reason="there is no virtual screen here")
+def test_the_check_gives_window_tests_a_screen(program, monkeypatch):
+    tests = program / "python/tool/tests/test_window.py"
+    tests.write_text(
+        "import os\n\n\ndef test_there_is_a_screen():\n    assert os.environ.get('DISPLAY')\n"
+    )
+    monkeypatch.delenv("DISPLAY", raising=False)
+    code, text = check(program)
+    assert code == 0 and "Passed for dev" in text, text
+
+
 def test_an_own_look_is_only_replaced_on_request(smia, base, report):
     with_app(base, report)
     (report / LOOK).write_text("mine = True\n")
