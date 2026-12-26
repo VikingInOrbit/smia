@@ -12,12 +12,19 @@ You need [uv](https://docs.astral.sh/uv/) and Git. Documents also need XeLaTeX
 
 ## Install the command
 
-Once, in this folder:
+Get the finished version, which is the branch `main`, and install the command from its
+folder:
 
 ```
+git clone --branch main https://github.com/VikingInOrbit/smia.git
+cd smia
 uv tool install --editable .
 uv tool update-shell
 ```
+
+Without `--branch main`, you may get `dev`: a preview, whose checks may have failed. Use
+that one only to change smia itself. `git switch main` takes you back to the finished
+version, and `git pull` gets the newest.
 
 Open a new terminal, and `smia --help` works from any folder. To use it in a
 PowerShell window that is already open, run this there:
