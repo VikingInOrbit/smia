@@ -1,0 +1,8 @@
+title = "Laser and CNC cutting"
+tool = "the program for your machine"
+tip = "Write the material, its thickness and the settings that worked in this file."
+ignore = ["*.bak"]
+
+[folders]
+source = "Drawings you can edit"
+cut = "DXF or SVG files that are ready to cut"

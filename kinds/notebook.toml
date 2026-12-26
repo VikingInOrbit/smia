@@ -1,0 +1,9 @@
+title = "Jupyter notebooks and data"
+tool = "JupyterLab or VS Code"
+tip = "Clear the output of a notebook before you commit it, because pictures in it make it large. Keep large data sets outside Git, and write here where to get them."
+ignore = [".ipynb_checkpoints/", "__pycache__/"]
+binary = ["mat", "npz", "npy", "parquet", "xlsx"]
+
+[folders]
+notebooks = "The notebooks"
+data = "Small data sets, such as CSV files"

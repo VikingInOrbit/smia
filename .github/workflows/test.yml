@@ -1,0 +1,80 @@
+# Runs the tests on Ubuntu and Windows, and then gives out a version. The tests get
+# the test style and the Toolbox from the addresses in styles.toml and toolbox.toml.
+#
+# As in a project, a failing test on dev is a warning, and main has a rule on GitHub
+# that requires the check named "check".
+name: Test
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: ubuntu-24.04, python: "3.11" }
+          - { system: windows-2025, python: "3.14" }
+    runs-on: ${{ matrix.system }}
+    env:
+      ON_DEV: ${{ (github.base_ref || github.ref_name) == 'dev' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Check the formatting
+        continue-on-error: ${{ env.ON_DEV == 'true' }}
+        run: |
+          uvx ruff@0.17.8 format --check .
+          uvx ruff@0.17.8 check .
+
+      - name: Install LaTeX
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            texlive-xetex texlive-latex-extra texlive-science texlive-pictures fonts-liberation
+
+      # Without LaTeX, the test that builds a PDF is skipped on Windows.
+      - name: Run the tests
+        continue-on-error: ${{ env.ON_DEV == 'true' }}
+        run: >
+          uv run --python ${{ matrix.python }} pytest -ra
+          --cov --cov-report=term-missing --cov-fail-under=${{ env.ON_DEV == 'true' && 80 || 90 }}
+
+  # One name for all the tests, which the rule on main can require.
+  check:
+    if: always()
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.test.result }}" = success
+
+  # A merge to dev raises PATCH, and a merge from dev to main raises MINOR.
+  version:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to push the tag
+      pull-requests: read # to see which branch was merged
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # with every tag
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Give out a version
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MERGED=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '.[] | select(.merged_at) | .head.ref' || true)
+          export MERGED
+          uv run project/version.py --publish

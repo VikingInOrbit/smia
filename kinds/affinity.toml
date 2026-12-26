@@ -1,0 +1,9 @@
+title = "Affinity"
+tool = "Affinity"
+tip = "The files can only be opened in Affinity, so keep an export of each finished one in exports. Export again before you commit, because nothing can do it for you."
+ignore = ["*~lock~"]
+binary = ["af", "afdesign", "afphoto", "afpub"]
+
+[folders]
+source = "The Affinity files"
+exports = "SVG, PDF or PNG files that others use"

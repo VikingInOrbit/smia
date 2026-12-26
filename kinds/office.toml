@@ -1,0 +1,8 @@
+title = "Office documents"
+tool = "Word, Excel, PowerPoint or LibreOffice"
+ignore = ["~$*", ".~lock.*#"]
+binary = ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp"]
+
+[folders]
+source = "The documents"
+exports = "PDFs of the finished documents"

@@ -1,0 +1,7 @@
+title = "Diagrams"
+tool = "draw.io"
+ignore = [".$*", "*.bkp"]
+
+[folders]
+source = "The .drawio files"
+exports = "SVG or PDF files that others use"

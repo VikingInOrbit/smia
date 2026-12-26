@@ -1,0 +1,9 @@
+title = "3D printing"
+tool = "a slicer, such as PrusaSlicer or Bambu Studio"
+tip = "Write where a downloaded model came from, and its license, in this file."
+ignore = ["*.gcode", "*.bgcode"]
+binary = ["stl", "3mf", "ctb"]
+
+[folders]
+models = "STL or STEP files"
+projects = "3MF files with the print settings"

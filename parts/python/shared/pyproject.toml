@@ -1,0 +1,10 @@
+# One uv setup for every Python part in this repository.
+[tool.uv.workspace]
+members = ["python/*"]
+
+[dependency-groups]
+dev = ["pytest>=9"]
+
+[tool.pytest.ini_options]
+testpaths = ["python"]
+addopts = ["--import-mode=importlib"]

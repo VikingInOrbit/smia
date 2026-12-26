@@ -1,0 +1,10 @@
+title = "ABB robots"
+tool = "RobotStudio"
+tip = "RAPID modules are plain text, so Git can show what changed in them. The station files can only be opened in RobotStudio."
+ignore = ["*.log"]
+binary = ["rspag", "rspak", "rslib", "rsstn"]
+
+[folders]
+rapid = "The RAPID program, exported from the controller"
+station = "Pack and Go files of the station"
+backups = "Backups of the controller"

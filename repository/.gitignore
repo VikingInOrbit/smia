@@ -1,0 +1,10 @@
+# Files from the operating system and editors
+.DS_Store
+Thumbs.db
+.idea/
+
+# Left by LaTeX
+missfont.log
+
+# Secrets
+.env

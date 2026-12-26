@@ -1,0 +1,18 @@
+title = "Unity games"
+tool = "Unity"
+start = "In Unity Hub, make a project and choose this folder as its location."
+tip = "Commit the .meta files. Without them, Unity loses the links between files."
+ignore = [
+  "[Ll]ibrary/",
+  "[Tt]emp/",
+  "[Oo]bj/",
+  "[Bb]uild/",
+  "[Bb]uilds/",
+  "[Ll]ogs/",
+  "[Uu]ser[Ss]ettings/",
+  ".vs/",
+  "*.csproj",
+  "*.sln",
+  "*.slnx",
+]
+binary = ["fbx", "psd", "tif", "wav", "mp3"]

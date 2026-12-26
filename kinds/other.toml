@@ -1,0 +1,7 @@
+title = "Other files"
+tool = "the program that made them"
+tip = "For files that have no kind of their own yet. Write in this file which program opens them."
+
+[folders]
+source = "Files you can edit"
+exports = "Copies that everyone can open, such as PDF, SVG or STEP"

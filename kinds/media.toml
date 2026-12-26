@@ -1,0 +1,8 @@
+title = "Sound and video"
+tool = "an editor for sound or video"
+tip = "Video files soon get too large for GitHub. Write here where the originals are kept."
+binary = ["mp4", "mkv", "mov", "mp3", "wav", "flac"]
+
+[folders]
+source = "Recordings and project files"
+exports = "The finished files"

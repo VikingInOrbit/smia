@@ -1,0 +1,4 @@
+title = "Rust programs"
+tool = "Cargo"
+start = "In this folder, run: cargo init --vcs none"
+ignore = ["target/"]

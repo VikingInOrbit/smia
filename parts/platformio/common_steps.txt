@@ -1,0 +1,2 @@
+To use it in a part, add this line to the environments in its platformio.ini:
+  lib_deps = symlink://../common

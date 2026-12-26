@@ -1,0 +1,4 @@
+title = "Arduino sketches"
+tool = "the Arduino IDE"
+start = "In the Arduino IDE, save the sketch in this folder. It makes a folder of its own."
+tip = "The kind platformio also works for Arduino boards, and has tests and formatting."

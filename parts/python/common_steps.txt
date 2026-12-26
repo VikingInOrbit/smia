@@ -1,0 +1,2 @@
+To use it in a part, write its name with - for _, for example:
+  uv add --package assignment-1 common

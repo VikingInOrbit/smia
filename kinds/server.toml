@@ -1,0 +1,8 @@
+title = "Servers with Ansible and Docker"
+tool = "Ansible and Docker"
+tip = "Never commit passwords or keys. Put an example of each .env file here as .env.example."
+ignore = ["*.retry", ".ansible/", ".env", ".env.*", "!.env.example", ".vault_pass*"]
+
+[folders]
+ansible = "Playbooks, roles and the list of machines"
+services = "One folder for each service, with its compose.yaml"

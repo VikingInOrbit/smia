@@ -1,0 +1,4 @@
+Build and test every C part, then run this one:
+  cd c
+  cmake --workflow --preset check
+  ./build/bin/@name@

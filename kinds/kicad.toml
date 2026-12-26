@@ -1,0 +1,17 @@
+title = "KiCad circuit boards"
+tool = "KiCad"
+start = "In KiCad, make the project in the board folder. Turn off the choice to make a new folder for it."
+tip = "Keep your own symbols and footprints beside the project, so it opens on other computers."
+ignore = [
+  "*-backups/",
+  "*.kicad_prl",
+  "*-bak",
+  "_autosave-*",
+  "fp-info-cache",
+  "~*.lck",
+  "\\#auto_saved_files\\#",
+]
+
+[folders]
+board = "The KiCad project"
+exports = "PDFs, STEP files and the files for the factory"

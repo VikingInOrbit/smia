@@ -1,0 +1,41 @@
+% The look comes from the style named in smia.toml, so this file holds
+% only what belongs to this report.
+\documentclass{smia}
+
+\reporttitle{@TITLE@}
+\projectname{@TITLE@}
+\date{\today}
+% \reportsubtitle{Version \input{VERSION}}
+% \reportlocation{Ås}
+% \coverphoto{images/photo.jpg}
+
+\begin{document}
+
+\makecoverpage
+\tableofcontents
+\reportmainmatter
+
+\section{Introduction}
+Write here. Links such as \url{https://www.latex-project.org} use the style's
+main colour, and Table~\ref{tab:example} uses its table colours.
+
+\begin{table}[h]
+  \centering
+  \caption{An example table}
+  \label{tab:example}
+  \begin{tabular}{L{4cm}R{3cm}}
+    \rowcolor{primary}\color{white}Part & \color{white}Mass (kg) \\
+    Frame & 1.20 \\
+    \rowlight Motor & 0.35 \\
+    Battery & 0.80 \\
+  \end{tabular}
+\end{table}
+
+\section{Code}
+\begin{lstlisting}[language=Python]
+def total_mass(parts: list[float]) -> float:
+    """Return the mass of all parts together."""
+    return sum(parts)
+\end{lstlisting}
+
+\end{document}

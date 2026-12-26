@@ -1,0 +1,4 @@
+# Where the Toolbox lives, and the version to use. A copy in the folder toolbox
+# beside this file is used first.
+address = "https://github.com/VikingInOrbit/smia-toolbox.git"
+version = "v0.1.0"

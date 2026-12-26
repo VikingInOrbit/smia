@@ -1,0 +1,6 @@
+title = "PowerShell scripts"
+tool = "PowerShell"
+
+[folders]
+scripts = "The scripts"
+tests = "Tests, with names that end in .Tests.ps1"

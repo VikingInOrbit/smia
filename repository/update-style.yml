@@ -1,0 +1,77 @@
+# Runs when smia.toml changes, for example its style_version line.
+# It puts the new style on a branch of its own and builds the documents, so
+# you can look at the PDFs before you merge. It never writes to this branch.
+name: Update the style
+
+on:
+  push:
+    paths: [smia.toml]
+
+permissions:
+  contents: write # to push the new branch
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Get the versions named in smia.toml
+        id: style
+        env:
+          # Only needed when the style is private: a token that can read it.
+          STYLE_TOKEN: ${{ secrets.STYLE_TOKEN }}
+          REPOSITORY_IS_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          status=0
+          uv run .smia/update.py > "$RUNNER_TEMP/update.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/update.txt"
+          { echo '```diff'; cat "$RUNNER_TEMP/update.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" -eq 0 ] || exit "$status"
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            if [ -n "$(uv run .smia/build.py --list)" ]; then
+              echo "documents=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Install LaTeX
+        if: steps.style.outputs.documents
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            texlive-xetex texlive-latex-extra texlive-science texlive-pictures \
+            texlive-bibtex-extra biber fonts-liberation
+
+      - name: Build the documents
+        if: steps.style.outputs.documents
+        run: uv run .smia/build.py
+
+      - name: Save the PDFs
+        if: steps.style.outputs.documents
+        uses: actions/upload-artifact@v7
+        with:
+          name: documents
+          path: "**/build/*.pdf"
+
+      - name: Put the new style on its own branch
+        if: steps.style.outputs.changed
+        run: |
+          branch="style-update-$GITHUB_RUN_NUMBER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$branch"
+          git add --update
+          git add --force --all -- .smia
+          if [ -f LICENSE ]; then git add --force -- LICENSE; fi
+          git commit --message "Update the style"
+          git push origin "$branch"
+          {
+            echo "The new style is on the branch \`$branch\`. Any PDFs are at the bottom of this page."
+            echo
+            echo "[Look at the change and open a pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$GITHUB_REF_NAME...$branch?expand=1)"
+          } >> "$GITHUB_STEP_SUMMARY"

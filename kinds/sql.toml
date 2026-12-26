@@ -1,0 +1,8 @@
+title = "Databases"
+tool = "your database program"
+tip = "Commit the SQL that makes the database, not the database itself."
+ignore = ["*.db", "*.sqlite", "*.sqlite3", "*.db-journal"]
+
+[folders]
+schema = "The tables, as SQL files"
+queries = "Queries"

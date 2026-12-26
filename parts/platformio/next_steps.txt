@@ -1,0 +1,4 @@
+Add your board (here an Arduino Uno), then build:
+  cd platformio/@name@
+  uvx platformio project init --board uno
+  uvx platformio run --environment uno

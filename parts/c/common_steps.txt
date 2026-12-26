@@ -1,0 +1,1 @@
+Every C part can now use it with #include "common.h".

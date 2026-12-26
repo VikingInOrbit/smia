@@ -1,0 +1,6 @@
+# Where each style lives. Each one is a repository of its own. Projects only use
+# the name. A copy in the folder styles/NAME beside this file is used first.
+test = "https://github.com/VikingInOrbit/smia-style-test.git"
+eclipse = "https://github.com/VikingInOrbit/smia-style-eclipse.git"
+gabriel = "https://github.com/VikingInOrbit/smia-style-gabriel.git"
+roer = "https://github.com/VikingInOrbit/smia-style-roer.git"

@@ -1,0 +1,8 @@
+title = "Simulations"
+tool = "the simulation program, such as ANSYS or Flow Simulation"
+tip = "Results can be very large. Commit a report, not the raw results."
+ignore = ["*.rst", "*.rth", "*.cwr", "*.fld", "*.lock"]
+
+[folders]
+setup = "Models and settings"
+results = "Reports and pictures"

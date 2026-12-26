@@ -1,0 +1,4 @@
+Copyright (c) <year> <copyright holders>
+
+All rights reserved. No part of this work may be copied, changed or shared
+without written permission from the copyright holder.

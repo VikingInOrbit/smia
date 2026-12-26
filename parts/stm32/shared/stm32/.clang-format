@@ -1,0 +1,3 @@
+# Leaves the files from CubeMX alone. The app folders have their own rules.
+DisableFormat: true
+SortIncludes: Never

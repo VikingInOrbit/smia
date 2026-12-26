@@ -1,0 +1,8 @@
+title = "ROS 2 robots"
+tool = "ROS 2 and colcon"
+start = "In the src folder, make a package with: ros2 pkg create --build-type ament_python my_package"
+tip = "This folder is the workspace, so run colcon build here."
+ignore = ["/build/", "/install/", "/log/", "__pycache__/"]
+
+[folders]
+src = "One folder for each package"

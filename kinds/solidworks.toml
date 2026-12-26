@@ -1,0 +1,10 @@
+title = "SolidWorks"
+tool = "SOLIDWORKS"
+tip = "The files can only be opened in SOLIDWORKS, so keep a STEP or PDF of each finished one in exports. Export again before you commit, because nothing can do it for you."
+ignore = ["~$*"]
+binary = ["sldprt", "sldasm", "slddrw"]
+
+[folders]
+models = "Parts and assemblies"
+drawings = "Drawings"
+exports = "STEP files of the models and PDFs of the drawings"

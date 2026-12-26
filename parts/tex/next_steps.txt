@@ -1,0 +1,3 @@
+Build the PDF:
+  uv run .smia/build.py latex/@name@/@name@.tex
+It is saved as latex/@name@/build/@name@.pdf

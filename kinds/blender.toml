@@ -1,0 +1,8 @@
+title = "Blender"
+tool = "Blender"
+ignore = ["*.blend[1-9]"]
+binary = ["blend", "fbx", "glb"]
+
+[folders]
+source = "The .blend files"
+exports = "Pictures and models that others use"

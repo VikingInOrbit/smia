@@ -1,0 +1,5 @@
+STM32CubeMX has to make the project files for your chip. In it, use:
+  Project Name:      @name@
+  Project Location:  the stm32 folder in this repository
+  Toolchain / IDE:   CMake
+stm32/@name@/README.md shows how to connect your code in app to them.

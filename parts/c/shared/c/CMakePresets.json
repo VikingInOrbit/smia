@@ -1,0 +1,37 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "check",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_RUNTIME_OUTPUT_DIRECTORY": "${sourceDir}/build/bin",
+        "CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG": "${sourceDir}/build/bin"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "check", "configurePreset": "check", "configuration": "Debug" }
+  ],
+  "testPresets": [
+    {
+      "name": "check",
+      "configurePreset": "check",
+      "configuration": "Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "check",
+      "steps": [
+        { "type": "configure", "name": "check" },
+        { "type": "build", "name": "check" },
+        { "type": "test", "name": "check" }
+      ]
+    }
+  ]
+}

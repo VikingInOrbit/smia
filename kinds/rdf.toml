@@ -1,0 +1,6 @@
+title = "Knowledge graphs"
+tool = "a text editor or Prot\u00e9g\u00e9"
+
+[folders]
+data = "Turtle and JSON-LD files"
+queries = "SPARQL queries"

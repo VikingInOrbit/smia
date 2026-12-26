@@ -1,0 +1,5 @@
+Run it, and test every Python part:
+  uv run --package @dashed@ @name@
+  uv run --all-packages pytest
+Check it as strictly as the branch requires:
+  uv run .smia/check.py

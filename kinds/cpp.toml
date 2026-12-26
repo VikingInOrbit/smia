@@ -1,0 +1,9 @@
+title = "C++ programs"
+tool = "CMake and a C++ compiler"
+tip = "For a microcontroller, use the kind platformio or stm32 instead."
+ignore = ["build/", "out/", "CMakeUserPresets.json"]
+
+[folders]
+include = "Header files that others use"
+src = "The program"
+tests = "Tests"

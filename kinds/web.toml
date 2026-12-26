@@ -1,0 +1,5 @@
+title = "Websites"
+tool = "a browser and Node.js"
+start = "Make the website in a folder here called site, for example with: npm create vite@latest site"
+tip = "The style's colours, fonts and logos for websites are in the .smia folder: style.css and the logos."
+ignore = ["node_modules/", "dist/", ".next/", ".env", ".env.*", "!.env.example"]

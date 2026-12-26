@@ -1,0 +1,45 @@
+# Checks the code, and then gives out versions. It is the same check as
+# `smia check` on a computer. A pull request is checked as the branch it goes to.
+#
+# On dev a failing check is a warning. To make it stop a merge to main, main needs
+# a rule on GitHub that requires the check named "check".
+name: Check
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run .smia/check.py
+
+  # A merge to dev raises PATCH, and a merge from dev to main raises MINOR.
+  version:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to push the tags
+      pull-requests: read # to see which branch was merged
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # with every tag
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Give out versions
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MERGED=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '.[] | select(.merged_at) | .head.ref' || true)
+          export MERGED
+          uv run .smia/version.py --publish

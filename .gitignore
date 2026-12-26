@@ -1,0 +1,18 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+build/
+.venv/
+.coverage*
+
+# The Toolbox and each style are repositories of their own.
+/toolbox/
+/styles/
+
+# Older material. It holds logos that may not be published.
+/brand/
+/tex-style/
+/_backup/
+
+# Working notes.
+/spec.md

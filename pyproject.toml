@@ -1,0 +1,50 @@
+[project]
+name = "smia"
+version = "0.3.0"
+description = "Start repositories, add parts to them, and keep their shared files up to date"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+smia = "smia_command:main"
+
+[dependency-groups]
+dev = ["pytest>=9", "pytest-cov>=7.1"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Installed as editable, so the command always uses the files in this folder.
+[tool.hatch.build]
+dev-mode-dirs = ["."]
+
+[tool.hatch.build.targets.wheel]
+only-include = ["smia_command.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+# The tests run smia as a command, in copies of its files.
+patch = ["subprocess"]
+disable_warnings = ["no-data-collected"]
+include = ["*/smia.py", "*/smia_command.py", "*/project/*.py", "*/.smia/*.py"]
+
+[tool.coverage.paths]
+smia = [".", "*/the tool", "*/smia"]
+project = ["project", "*/.smia"]
+
+[tool.coverage.report]
+exclude_also = ["if __name__ == .__main__.:"]
+
+[tool.ruff]
+# The files in parts have blanks that are filled in later.
+extend-exclude = ["parts", "styles", "toolbox"]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I"]

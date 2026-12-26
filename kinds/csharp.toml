@@ -1,0 +1,4 @@
+title = "C# programs"
+tool = "the .NET SDK or Visual Studio"
+start = "In this folder, run: dotnet new console --output src"
+ignore = ["bin/", "obj/", ".vs/", "*.user", "TestResults/"]
