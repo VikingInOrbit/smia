@@ -25,15 +25,16 @@ If you have installed the `smia` command, `smia add`, `check`, `format`, `build`
 uv run .smia/check.py
 ```
 
-This checks the Python code as strictly as the branch requires:
+This checks the Python code, the C code and the documents as strictly as the branch requires:
 
 | Branch | Needs | If something is missing |
 | --- | --- | --- |
-| `main` | Tests, 90% coverage, formatting and documentation | It fails, and GitHub stops the merge |
-| `dev` | Tests and 80% coverage | You get a warning, and nothing stops |
+| `main` | Tests, 90% coverage, documents that build, formatting and documentation | It fails, and GitHub stops the merge |
+| `dev` | Tests, 80% coverage and documents that build | You get a warning, and nothing stops |
 | Any other | Nothing | You see what `dev` would say |
 
-Other kinds are listed as not checked. Add `--level main` to see what `main` needs.
+C code needs CMake and a C compiler, and documents need XeLaTeX. Other kinds are
+listed as not checked. Add `--level main` to see what `main` needs.
 
 GitHub only stops a merge when `main` has a rule for it. Someone who owns the
 repository sets it once, under Settings, Rules, Rulesets, New branch ruleset: make it

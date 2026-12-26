@@ -691,7 +691,9 @@ def check(repository: Path, *arguments: str, **environment: str) -> tuple[int, s
 
 @pytest.fixture
 def program(report):
-    """A repository with one Python part, on the branch dev."""
+    """A repository with one Python part, on the branch dev. It needs no LaTeX to check."""
+    shutil.rmtree(report / "latex")
+    assert add(report, "stm32", "motor").returncode == 0  # Nothing checks this kind.
     assert add(report, "python", "tool").returncode == 0
     commit_all(report)
     git(report, "switch", "--create", "dev")
@@ -719,8 +721,8 @@ def test_a_new_python_part_is_good_enough_for_dev_but_not_main(program):
     assert (program / ".github/workflows/check.yml").is_file()
     code, text = check(program)
     assert code == 0 and "Passed for dev" in text, text
-    assert "NOT CHECKED, because only Python is so far: latex/report" in text
-    assert "Passed for dev, Python parts only" in text
+    assert "NOT CHECKED, because smia can't check them so far: stm32/motor" in text
+    assert "Passed for dev, apart from what was not checked" in text
     code, text = check(program, "--level", "main")
     assert code and "still has its example text" in text
     finish_texts(program)
@@ -772,6 +774,101 @@ def test_the_check_shows_failing_and_missing_tests(program):
     tests.unlink()
     code, text = check(program, "--level", "main")
     assert code and "there are no tests" in text
+
+
+@pytest.fixture
+def c_program(program):
+    """The program, with a C part instead of the Python part."""
+    shutil.rmtree(program / "python")
+    assert add(program, "c", "motor").returncode == 0
+    return program
+
+
+needs_cmake = pytest.mark.skipif(shutil.which("cmake") is None, reason="CMake is not installed")
+needs_coverage = pytest.mark.skipif(
+    shutil.which("cmake") is None or sys.platform == "win32",
+    reason="there is no CMake, or its compiler may not measure coverage",
+)
+
+
+@needs_cmake
+def test_c_parts_are_built_and_tested(c_program):
+    code, text = check(c_program)
+    assert code == 0 and "c/motor\n  tests passed" in text and "Passed for dev" in text, text
+    assert "c/motor" not in text.partition("NOT CHECKED, because")[2]
+    assert not (c_program / "c/build").exists()
+    code, text = check(c_program, "--level", "main")
+    assert code and "README.md still has its example text" in text, text
+    test = c_program / "c/motor/tests/test_motor.c"
+    working = test.read_text()
+    test.write_text(working.replace("== 5", "== 6"))
+    code, text = check(c_program, "--level", "main")
+    assert code and "the tests failed" in text and "FAILED: 2 + 3 is 5" in text, text
+    test.write_text("this is not C\n")
+    code, text = check(c_program, "--level", "main")
+    assert code and "the C parts do not build" in text and "test_motor.c" in text, text
+    test.write_text(working)
+    rules = c_program / "c/motor/CMakeLists.txt"
+    lines = [line for line in rules.read_text().splitlines() if not line.startswith("add_test")]
+    rules.write_text("\n".join(lines) + "\n")
+    code, text = check(c_program, "--level", "main")
+    assert code and "there are no tests" in text, text
+
+
+@needs_coverage
+def test_c_coverage_counts_only_the_tests_of_the_part(c_program):
+    assert "tests passed, 100% covered" in check(c_program)[1]  # main is left out.
+    # The tests of motor use all of common, and the tests of common use half of it.
+    assert add(c_program, "c", "common").returncode == 0
+    common, motor = (c_program / f"c/{name}/src/{name}.c" for name in ("common", "motor"))
+    common.write_text(
+        common.read_text() + "\nint common_twice(int value)\n{\n    return 2 * value;\n}\n"
+    )
+    header = c_program / "c/common/include/common.h"
+    header.write_text(header.read_text().replace("#endif", "int common_twice(int);\n#endif"))
+    motor.write_text(
+        '#include "common.h"\n'
+        + motor.read_text().replace("first + second", "common_twice(first) - first + second")
+    )
+    (c_program / "c/motor/src/forgotten.c").write_text("int forgotten;\n")
+    code, text = check(c_program, "--level", "main")
+    assert code and "50% is covered by tests, and 90% is needed" in text, text
+    assert "c/common/src/common.c: lines 8, 10" in text, text
+    assert "c/motor\n  tests passed, 100% covered" in text, text
+    assert "c/motor/src/forgotten.c is not in c/motor/CMakeLists.txt" in text, text
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="links need more rights on Windows")
+def test_a_check_that_lacks_its_tool_does_not_pass(report, tmp_path, monkeypatch):
+    add(report, "c", "motor")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    for name in ("git", "uv", "uvx"):
+        (tools / name).symlink_to(shutil.which(name))
+    monkeypatch.setenv("PATH", str(tools))
+    code, text = check(report, "--level", "main")
+    assert code and "CMake was not found" in text and "XeLaTeX was not found" in text, text
+
+
+@pytest.mark.skipif(shutil.which("xelatex") is None, reason="XeLaTeX is not installed")
+def test_documents_are_built_and_their_references_checked(report):
+    document = report / "latex/report/report.tex"
+    code, text = check(report, "--level", "dev")
+    assert code == 0 and "latex/report/report.tex\n  built\n  ok" in text, text
+    assert "Passed for dev." in text and "NOT CHECKED" not in text, text
+    assert "report.tex still has its example text" in check(report, "--level", "main")[1]
+    working = document.read_text(encoding="utf-8")
+    label = "fig:" + "blåbær" * 20
+    document.write_text(
+        working.replace("Write here.", rf"See~\ref{{{label}}} and \cite{{nobody}}."),
+        encoding="utf-8",
+    )
+    code, text = check(report, "--level", "main")
+    assert code and "references lead nowhere" in text, text
+    assert "citation nobody" in text and f"reference {label}" in text, text
+    document.write_text(working.replace("Write here.", r"\nonsense"), encoding="utf-8")
+    code, text = check(report, "--level", "main")
+    assert code and "it does not build" in text and "Undefined control sequence" in text, text
 
 
 def versions(repository: Path, *arguments: str) -> str:
@@ -1113,6 +1210,7 @@ def test_a_program_gets_the_look_of_its_style(smia, base, report):
 
 
 def test_the_checks_leave_the_look_alone(smia, base, report):
+    shutil.rmtree(report / "latex")
     with_app(base, report)
     assert update(report).returncode == 0
     before = (report / LOOK).read_bytes()
@@ -1455,6 +1553,7 @@ SHIMS = sorted(path.stem for path in (SOURCE / "kinds").glob("*.toml"))
 
 
 def test_every_other_kind_gets_a_folder_that_is_listed_as_not_checked(report):
+    shutil.rmtree(report / "latex")  # Nothing here can be checked.
     for kind in SHIMS:
         result = add(report, kind, "thing")
         assert result.returncode == 0 and "NOT CHECKED" in result.stdout, result.stderr

@@ -17,8 +17,8 @@ exports is the realistic goal, and people still make the exports by hand.
 
 ## Used often
 
-- [ ] **`c`**, starts with code: run the tests in `smia check`, and measure coverage.
-- [ ] **`tex`**, starts with a document: build it in `smia check`, and fail on missing
+- [x] **`c`**, starts with code: run the tests in `smia check`, and measure coverage.
+- [x] **`tex`**, starts with a document: build it in `smia check`, and fail on missing
       references.
 - [ ] **`solidworks`**, shim: check that each part and assembly has a STEP file, and
       each drawing a PDF. Say when a file is close to GitHub's limit of 100 MB. Decide

@@ -40,7 +40,8 @@ def run(command: list[str], folder: Path) -> str:
     result = subprocess.run(
         command,
         cwd=folder,
-        env=os.environ | {"TEXINPUTS": search},
+        # Long lines stay whole in the log, where the check looks for missing references.
+        env=os.environ | {"TEXINPUTS": search, "max_print_line": "1000"},
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,

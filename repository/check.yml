@@ -42,6 +42,21 @@ jobs:
           uv sync --all-packages ||
             echo "::warning title=Missing code::If this project uses private repositories, it needs a secret named DEPENDENCY_TOKEN that can read them."
 
+      - name: Look for documents
+        id: look
+        run: |
+          if [ -n "$(uv run .smia/build.py --list)" ]; then
+            echo "documents=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install LaTeX
+        if: steps.look.outputs.documents
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            texlive-xetex texlive-latex-extra texlive-science texlive-pictures \
+            texlive-bibtex-extra biber fonts-liberation
+
       - name: Check
         run: uv run .smia/check.py
 
