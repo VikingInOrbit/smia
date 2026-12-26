@@ -38,10 +38,11 @@ NOT_CHECKED = f"{INSTALLED}/not_checked.json"
 BRANCH = "smia-style"
 WORKFLOW = ".github/workflows/update-style.yml"
 CHECK = ".github/workflows/check.yml"
-# The check workflow before GitHub gave out versions. It is replaced if nobody changed it.
+# Earlier check workflows. They are replaced if nobody changed them.
 OLD_CHECKS = {
     "7a0cbd0214c205784a9f4b6be387f6301c012ecab46414068443592362245464",
     "b2715a04cb44e035c3f9d6ad663e59f79067f89bd1bf7c441fbbd2e9444cdf46",
+    "945852d457df2c475a113c62b3b4afd36a1cf90d729ce16813433b3c607bbfe8",
 }
 STYLES = tomllib.loads((BASE / "styles.toml").read_text(encoding="utf-8-sig"))
 LICENSES = sorted(path.stem for path in (BASE / "licenses").glob("*.txt"))

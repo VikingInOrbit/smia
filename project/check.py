@@ -29,6 +29,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -112,6 +113,13 @@ def written_by_smia(part: Path) -> list[str]:
     return [name for name in record if name.startswith(f"{name_of(part)}/src/")]
 
 
+def screen() -> list[str]:
+    """Return what gives tests that open windows a screen, where there is none, as on GitHub."""
+    if sys.platform != "linux" or os.environ.get("DISPLAY") or not shutil.which("xvfb-run"):
+        return []
+    return ["xvfb-run", "--auto-servernum"]
+
+
 def test_problems(part: Path, limit: float) -> list[str]:
     """Run the tests of a part, and measure how much of its code they use."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
@@ -121,6 +129,7 @@ def test_problems(part: Path, limit: float) -> list[str]:
             f"[run]\nomit ={omitted}\n[report]\nexclude_also = if __name__ == .__main__.:\n"
         )
         result = run(
+            *screen(),
             *("uv", "run", "--quiet", "--all-packages", "--with", PYTEST_COV, "pytest", part, "-q"),
             *(f"--cov={part / 'src'}", f"--cov-config={settings}", f"--cov-report=json:{report}"),
             env=os.environ | {"COVERAGE_FILE": str(Path(temporary) / "data")},
