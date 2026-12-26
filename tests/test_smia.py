@@ -324,6 +324,8 @@ def test_adopt_leaves_documents_and_the_old_branch_alone(smia, old):
     changes = git(old, "diff", "--name-status", "main").splitlines()
     assert {line.split("\t")[1] for line in changes} == {
         "smia.toml",
+        "VERSION",
+        ".github/workflows/check.yml",
         ".smia/add.py",
         ".smia/build.py",
         ".smia/changelog.py",
@@ -949,6 +951,19 @@ def test_every_way_to_merge_dev_raises_minor(hosted, way):
     assert hosted.publish("main", before, merged="dev") == set()  # The run is started again.
 
 
+def test_dev_made_from_main_gives_no_version(hosted):
+    """The check on main is still running when dev is updated, as on GitHub."""
+    before = git(hosted.remote, "rev-parse", "main")
+    git(hosted.folder, "switch", "main")
+    git(hosted.folder, "switch", "--create", "urgent")
+    hosted.work("urgent", APP1)
+    hosted.merge("urgent", "main")
+    git(hosted.folder, "push", "origin", "main")
+    hosted.merge("main", "dev", "--ff-only")
+    assert hosted.push("dev") == set()
+    assert hosted.publish("main", before, "urgent") == {"v0.1.1", "python/app1/v0.1.1"}
+
+
 def test_the_owner_chooses_a_major_version(hosted):
     git(hosted.folder, "switch", "dev")
     versions(hosted.folder, "app1", "major")
@@ -1225,6 +1240,8 @@ def test_a_new_project_gets_the_newest_version_from_main(released, smia, tmp_pat
         git(folder, "tag", "v0.1.1")
         git(folder, "push", "origin", "dev", "v0.1.1")
         git(folder, "switch", "main")
+    # GitHub can have dev as the default branch.
+    git(tmp_path / "test.git", "symbolic-ref", "HEAD", "refs/heads/dev")
     project = tmp_path / "new"
     assert smia("new", project, "--style", "test", "--license", "MIT").returncode == 0
     settings = tomllib.loads((project / "smia.toml").read_text(encoding="utf-8"))

@@ -178,7 +178,7 @@ To make GitHub stop a merge to `main` that fails, set a rule once in each reposi
 
 1. Open Settings, Rules, Rulesets, and choose New branch ruleset.
 2. Give it a name, and set Enforcement status to Active.
-3. Under Target branches, add the default branch.
+3. Under Target branches, choose "Include by pattern" and write `main`.
 4. Tick "Require status checks to pass", and add the check named `check`.
 5. Choose Create.
 
@@ -395,6 +395,10 @@ every project made with it, so nobody makes them by hand:
 | `dev` into `main`, when you decide that it is a big step | MAJOR | `v0.3.4` to `v1.0.0` |
 | An urgent fix straight into `main` | PATCH | `v0.3.0` to `v0.3.1` |
 
+- The first push to `main` makes the branch `dev` on GitHub, if there is none. Get it with
+  `git fetch` and `git switch dev`.
+- On a pull request, look at the branch it goes to. GitHub suggests `main`, and that
+  only gives a PATCH.
 - Choose MAJOR when old projects need changes to keep working, or when you want to
   mark a big step.
 - Merge `dev` into `main` with "Create a merge commit". After a squash, Git no longer

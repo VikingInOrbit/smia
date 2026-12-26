@@ -1,6 +1,19 @@
 # Changelog
 
-## The same look for every program
+## Private code, window tests and dev
+
+### New things
+
+- The check on GitHub can use code from your private repositories, with a secret named `DEPENDENCY_TOKEN`
+- Tests that open windows also run on GitHub
+- Every repository gets the branch `dev` on GitHub by itself, after the first push to `main`
+- `smia adopt` also adds the workflow that checks the code and gives out versions
+
+### Bug fixes
+
+- Making `dev` from `main`, or updating it from there, no longer gives out a version
+
+## 0.4.0 The same look for every program
 
 ### New things
 

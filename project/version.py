@@ -181,12 +181,19 @@ def comes_from_dev(before: str, merged: list[str]) -> bool:
         return True
     if not git("rev-parse", "--verify", "--quiet", "origin/dev", needed=False):
         return False
+    on_dev = set(git("rev-list", "origin/dev").splitlines())
+    if git("rev-parse", "HEAD") in on_dev:
+        # Either main took over dev as it was, and then dev has given this commit a preview,
+        # or dev was made or updated from main after the merge.
+        return newest(PROJECT, "--points-at", "HEAD") is not None
     new = set(git("rev-list", f"{before}..HEAD", needed=False).splitlines())
-    return bool(new & set(git("rev-list", "origin/dev").splitlines()))
+    return bool(new & on_dev)
 
 
 def versions_to_publish(branch: str, before: str, merged: list[str]) -> dict[str, str]:
     """Return the new version of the project and of each part that changed."""
+    if branch == "dev" and git("branch", "--remotes", "--contains", "HEAD", "origin/main"):
+        return {}  # A new dev branch, or one that only took over what is on main.
     from_dev = branch == "main" and comes_from_dev(before, merged)
     here = newest(PROJECT, "--points-at", "HEAD")
     # A commit that came from dev as it was can have a preview, and still needs its own version.
