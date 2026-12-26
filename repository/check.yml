@@ -45,6 +45,20 @@ jobs:
       - name: Check
         run: uv run .smia/check.py
 
+  # Every repository has a dev branch, so nobody has to remember to make it.
+  dev:
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to push the branch
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the branch dev, unless there is one
+        run: |
+          if [ -z "$(git ls-remote --heads origin refs/heads/dev)" ]; then
+            git push origin HEAD:refs/heads/dev
+          fi
+
   # A merge to dev raises PATCH, and a merge from dev to main raises MINOR.
   version:
     if: github.event_name == 'push'

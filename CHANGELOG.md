@@ -1,14 +1,25 @@
 # Changelog
 
-## The same look for every program
+## Private code, window tests and dev
+
+### New things
+
+- The check on GitHub can use code from your private repositories, with a secret named `DEPENDENCY_TOKEN`
+- Tests that open windows also run on GitHub
+- Every repository gets the branch `dev` on GitHub by itself, after the first push to `main`
+- `smia adopt` also adds the workflow that checks the code and gives out versions
+
+### Bug fixes
+
+- Making `dev` from `main`, or updating it from there, no longer gives out a version
+
+## 0.4.0 The same look for every program
 
 ### New things
 
 - `apps` in a project's `smia.toml` gives a Python program with windows the look of its style: colours, font, spacing, rounded buttons, cards and fields
 - A style can say how programs look, in `[app]` and `[app.colors]`. Older styles work without it
 - Websites and other languages get the same values from `style.css` and `style.json`
-- The check on GitHub can use code from your private repositories, with a secret named `DEPENDENCY_TOKEN`
-- Tests that open windows also run on GitHub
 
 ## 0.3.1 Changelog and formatting rules
 

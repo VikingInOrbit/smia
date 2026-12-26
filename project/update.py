@@ -66,8 +66,9 @@ def download(
 
 def use_newest_addresses(folder: Path) -> None:
     """Take the list of styles from the newest smia, because a style can move."""
+    # Not from the default branch, because that can be dev.
     subprocess.run(
-        ["git", "fetch", "--quiet", "--depth=1", "origin", "HEAD"],
+        ["git", "fetch", "--quiet", "--depth=1", "origin", "main"],
         cwd=folder,
         capture_output=True,
         check=True,
