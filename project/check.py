@@ -106,11 +106,20 @@ def as_ranges(lines: list[int]) -> str:
     return ", ".join(str(first) if first == last else f"{first}-{last}" for first, last in ranges)
 
 
+def written_by_smia(part: Path) -> list[str]:
+    """Return the code in a part that smia wrote, which is tested there and not here."""
+    record = json.loads((REPOSITORY / ".smia/installed.json").read_text(encoding="utf-8"))
+    return [name for name in record if name.startswith(f"{name_of(part)}/src/")]
+
+
 def test_problems(part: Path, limit: float) -> list[str]:
     """Run the tests of a part, and measure how much of its code they use."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
         report, settings = Path(temporary) / "coverage.json", Path(temporary) / "coveragerc"
-        settings.write_text("[report]\nexclude_also = if __name__ == .__main__.:\n")
+        omitted = "".join(f"\n    */{name}" for name in written_by_smia(part))
+        settings.write_text(
+            f"[run]\nomit ={omitted}\n[report]\nexclude_also = if __name__ == .__main__.:\n"
+        )
         result = run(
             *("uv", "run", "--quiet", "--all-packages", "--with", PYTEST_COV, "pytest", part, "-q"),
             *(f"--cov={part / 'src'}", f"--cov-config={settings}", f"--cov-report=json:{report}"),
@@ -146,6 +155,7 @@ def documentation_problems(part: Path) -> list[str]:
     )
     result = run(
         *("uvx", "--quiet", RUFF, "check", "--isolated", f"--select={DESCRIPTIONS}"),
+        *(f"--exclude={name}" for name in written_by_smia(part)),
         *("--output-format=json", part / "src"),
     )
     if result.returncode not in (0, 1):

@@ -16,6 +16,8 @@ SOURCE = Path(__file__).resolve().parents[1]
 NEEDED = (
     "smia.py",
     "smia_command.py",
+    "app_style.py",
+    "apps",
     "styles.toml",
     "toolbox.toml",
     "project",
@@ -1061,6 +1063,147 @@ def test_github_shows_the_new_entries_as_a_release(hosted, tmp_path, monkeypatch
         "release create v0.2.0 --verify-tag --title v0.2.0 Motor --notes-file -\n"
         "### New things\n\n- app1: a motor"
     )
+
+
+def with_app(base: Path, repository: Path, text: str = "") -> None:
+    """Add a program with windows, and what its style says about programs."""
+    style = base / "styles/test/style.toml"
+    style.write_text(style.read_text(encoding="utf-8") + text, encoding="utf-8")
+    assert add(repository, "python", "tool").returncode == 0
+    settings = repository / "smia.toml"
+    old = settings.read_text(encoding="utf-8")
+    settings.write_text(f'apps = ["tool"]\n{old}', encoding="utf-8")
+
+
+LOOK = "python/tool/src/tool/look.py"
+
+
+def test_a_program_gets_the_look_of_its_style(smia, base, report):
+    with_app(base, report, '\n[app]\ngap = 9\n\n[app.colors]\nfocus = "4D8DFF"\n')
+    assert "python/ruff.toml" not in update(report).stdout
+    look = (report / LOOK).read_text(encoding="utf-8")
+    values = json.loads((report / ".smia/style.json").read_text(encoding="utf-8"))["app"]
+    css = (report / ".smia/style.css").read_text(encoding="utf-8")
+    for line in ('MAIN = "#1F4E79"', 'MAIN_TEXT = "#FFFFFF"', 'FOCUS = "#4D8DFF"', "GAP = 9"):
+        assert f"\n{line}\n" in look
+    assert values["theme"] == "light" and values["colors"]["main"] == "#1F4E79"
+    assert "--app-main: #1F4E79;" in css and "--app-gap: 9px;" in css
+    assert "[tool.ruff]" not in look
+    assert "Already up to date" in update(report).stdout
+
+    text = (report / "smia.toml").read_text(encoding="utf-8")
+    (report / "smia.toml").write_text(text.replace('["tool"]', "[]"), encoding="utf-8")
+    assert update(report).returncode == 0
+    assert not (report / LOOK).exists() and (report / "python/ruff.toml").exists()
+
+
+def test_the_checks_leave_the_look_alone(smia, base, report):
+    with_app(base, report)
+    assert update(report).returncode == 0
+    before = (report / LOOK).read_bytes()
+    finish_texts(report)
+    code, text = check(report, "--level", "main")
+    assert code == 0 and "Passed for main" in text, text
+    assert run(sys.executable, ".smia/format.py", cwd=report).returncode == 0
+    assert (report / LOOK).read_bytes() == before
+
+
+def test_an_own_look_is_only_replaced_on_request(smia, base, report):
+    with_app(base, report)
+    (report / LOOK).write_text("mine = True\n")
+    result = update(report)
+    assert result.returncode and LOOK in result.stderr
+    commit_all(report)
+    result = run(sys.executable, ".smia/update.py", "--replace-edited", cwd=report)
+    assert result.returncode == 0 and "class Card" in (report / LOOK).read_text(encoding="utf-8")
+
+
+def test_the_update_on_github_commits_a_new_look(smia, base, report, monkeypatch):
+    with_app(base, report)
+    commit_all(report)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert update(report).returncode == 0
+    git(report, "add", "--update")
+    assert LOOK in git(report, "diff", "--cached", "--name-only")
+
+
+def test_a_dark_style_makes_dark_programs(smia, base, report):
+    dark = {"page": "0E100F", "surface": "1A1D1B", "text": "E8EBE3", "primary": "A9C25D"}
+    lines = "\n".join(f'{role} = "{colour}"' for role, colour in dark.items())
+    with_app(base, report, f"\n[colors_dark]\n{lines}\n")
+    assert update(report).returncode == 0
+    look = (report / LOOK).read_text(encoding="utf-8")
+    assert 'CARD = "#1A1D1B"' in look and 'MAIN_TEXT = "#000000"' in look
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ('[app]\ntheme = "blue"', 'must be "dark" or "light"'),
+        ("[app]\ngap = 2.5", "gap under [app] must be a whole number"),
+        ("[app]\nfont = 3", "must be the name of one font"),
+        ("[app]\ncorners = 3", "[app] can't have corners"),
+        ('[app.colors]\nmain = "red"', "must look like 005049"),
+        ('[app.colors]\nborder = "112233"', "[app.colors] can't have border"),
+    ],
+)
+def test_mistakes_in_the_look_are_explained(smia, base, report, text, message):
+    style = base / "styles/test/style.toml"
+    style.write_text(f"{style.read_text(encoding='utf-8')}\n{text}\n", encoding="utf-8")
+    result = update(report)
+    assert result.returncode and message in result.stderr
+
+
+def test_text_that_is_hard_to_read_gives_a_note(smia, base, report):
+    with_app(base, report, '\n[app.colors]\nmuted = "EEEEEE"\n')
+    result = update(report)
+    assert result.returncode == 0 and "hard to read: muted on card" in result.stdout
+
+
+def test_an_app_must_be_a_python_part(report):
+    settings = report / "smia.toml"
+    old = settings.read_text(encoding="utf-8")
+    settings.write_text(f'apps = ["nothing"]\n{old}', encoding="utf-8")
+    assert "names nothing" in update(report).stderr
+    settings.write_text(f'apps = "nothing"\n{old}', encoding="utf-8")
+    assert "must be a list" in update(report).stderr
+
+
+def test_the_look_works_in_a_real_window(tmp_path):
+    """Open the sample, press what can be pressed, and close it."""
+    script = tmp_path / "open.py"
+    script.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(SOURCE / 'apps/tkinter')!r})\n"
+        "try:\n"
+        "    import tkinter as tk\n"
+        "except ImportError:\n"
+        "    sys.exit(77)\n"
+        "try:\n"
+        "    tk.Tk().destroy()\n"
+        "except tk.TclError:\n"
+        "    sys.exit(77)\n"
+        "import look\n"
+        "root = look.sample()\n"
+        "root.update()\n"
+        "card = next(w for w in root.winfo_children() if isinstance(w, look.Card))\n"
+        "card.tip.toggle()\n"
+        "root.update()\n"
+        "assert look.Tip.shown is card.tip\n"
+        "card.tip.toggle()\n"
+        "assert look.Tip.shown is None\n"
+        "pill = look.Pill(card, 'good', 'Tested')\n"
+        "pill.set('none', 'No setting')\n"
+        "assert pill.cget('text') == 'No setting'\n"
+        "assert root.winfo_width() > 300\n"
+        "root.destroy()\n",
+        encoding="utf-8",
+    )
+    screen = ["xvfb-run", "-a"] if shutil.which("xvfb-run") else []
+    result = run(*screen, sys.executable, script, cwd=tmp_path)
+    if result.returncode == 77:
+        pytest.skip("this Python has no Tkinter, or there is no screen")
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_a_new_project_gets_the_newest_version_from_main(released, smia, tmp_path):

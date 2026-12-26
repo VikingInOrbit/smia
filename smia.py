@@ -21,15 +21,18 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
+import app_style
 from project.update import DownloadError, download
 from project.version import FIRST, read_version
 
 BASE = Path(__file__).resolve().parent
 SETTINGS = "smia.toml"
 INSTALLED = ".smia"
+LOOK = BASE / "apps/tkinter/look.py"
 RECORD = f"{INSTALLED}/installed.json"
 NOT_CHECKED = f"{INSTALLED}/not_checked.json"
 BRANCH = "smia-style"
@@ -259,6 +262,8 @@ def read_style(name: str, folder: Path, settings: dict) -> dict[str, bytes]:
         if not re.fullmatch("[0-9A-Fa-f]{6}", str(value)):
             raise Problem(f"The colour {role} in the style '{name}' must look like 005049.")
     try:
+        for text in app_style.hard_to_read(app_style.app_values(style)["colors"]):
+            print(f"Note: in programs, '{name}' has text that is hard to read: {text}.")
         files = {
             "smia-style.tex": style_as_tex(style).encode(),
             "style.json": style_as_json(style).encode(),
@@ -273,6 +278,8 @@ def read_style(name: str, folder: Path, settings: dict) -> dict[str, bytes]:
             if source.with_suffix(".svg").is_file():
                 files[Path(file).stem + ".svg"] = source.with_suffix(".svg").read_bytes()
         return files
+    except app_style.StyleError as error:
+        raise Problem(f"The style '{name}' has a mistake. {error}") from None
     except KeyError as error:
         raise Problem(f"The style '{name}' has no value for {error}.") from None
     except FileNotFoundError as error:
@@ -323,12 +330,32 @@ def toolbox_files(names: set[str], chosen: str | None = None) -> dict[str, bytes
     return files
 
 
+def apps_in_use(repository: Path, settings: dict) -> list[str]:
+    """Return where each program in the apps setting gets the file with its look."""
+    names = settings.get("apps", [])
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        raise Problem(f'apps in {SETTINGS} must be a list of Python parts, like ["my_program"].')
+    files = []
+    for name in names:
+        part = repository / "python" / name.removeprefix("python/")
+        packages = [path.parent for path in part.glob("src/*/__init__.py")]
+        if len(packages) != 1:
+            raise Problem(
+                f"apps in {SETTINGS} names {name}, so python/{part.name}/src must have one folder "
+                f"with an __init__.py. It has {len(packages) or 'none'}."
+            )
+        files.append((packages[0] / LOOK.name).relative_to(repository).as_posix())
+    return files
+
+
 def rules_in_use(repository: Path, record: dict[str, str]) -> dict[str, str]:
     """Return the formatting rules that parts were given, with their place in the Toolbox."""
     return {
         name: RULES[name.split("/")[0]][1]
         for name in record
-        if name.split("/")[0] in RULES and (repository / name).parent.is_dir()
+        if name.split("/")[0] in RULES
+        and Path(name).name == Path(RULES[name.split("/")[0]][1]).name
+        and (repository / name).parent.is_dir()
     }
 
 
@@ -384,6 +411,7 @@ def style_as_json(style: dict) -> str:
         "colors": {role: f"#{value}" for role, value in style["colors"].items()},
         "fonts": style["font"]["main"],
         "logos": logo_files(style),
+        "app": app_style.for_programs(app_style.app_values(style)),
     }
     if style.get("colors_dark"):
         values["colors_dark"] = {role: f"#{value}" for role, value in style["colors_dark"].items()}
@@ -406,7 +434,7 @@ def style_as_css(style: dict) -> str:
         lines.append(f'  --background-image: url("{name}");')
     lines += watermark_as_css(style, "light")
     fonts = ", ".join(json.dumps(font, ensure_ascii=False) for font in style["font"]["main"])
-    lines += [f"  --font-main: {fonts};", "}"]
+    lines += [f"  --font-main: {fonts};", *app_style.as_css(app_style.app_values(style)), "}"]
     if style.get("colors_dark") or watermark_of(style, "dark"):
         lines += [
             "",
@@ -425,7 +453,9 @@ def watermark_as_css(style: dict, page: str) -> list[str]:
     return [f'  --watermark-image: url("{mark[0]}");', f"  --watermark-opacity: {mark[1]};"]
 
 
-def wanted_files(settings: dict, rules: dict[str, str] | None = None) -> dict[str, bytes]:
+def wanted_files(
+    settings: dict, rules: dict[str, str] | None = None, apps: Sequence[str] = ()
+) -> dict[str, bytes]:
     """Return the files that smia owns in a repository with these settings."""
     files = {
         f"{INSTALLED}/{name}": (BASE / "project" / name).read_bytes()
@@ -440,7 +470,13 @@ def wanted_files(settings: dict, rules: dict[str, str] | None = None) -> dict[st
             "changelog.py",
         )
     }
-    files |= {f"{INSTALLED}/{name}": content for name, content in style_files(settings).items()}
+    style = style_files(settings)
+    files |= {f"{INSTALLED}/{name}": content for name, content in style.items()}
+    if apps:
+        look = app_style.as_python(
+            LOOK.read_text(encoding="utf-8"), json.loads(style["style.json"])["app"]
+        )
+        files |= {name: look.encode() for name in apps}
     unchecked = sorted(FOLDERS.get(kind, kind) for kind in KINDS if kind not in CHECKED)
     files[NOT_CHECKED] = (json.dumps(unchecked, indent=2) + "\n").encode()
     rules = rules or {}
@@ -653,10 +689,14 @@ def add_versions(repository: Path) -> list[str]:
         version = tag[1:] if tag else FIRST
         (folder / "VERSION").write_bytes(f"{version}\n".encode())
         added.append((folder / "VERSION").relative_to(repository).as_posix())
-    if added and "GITHUB_ACTIONS" in os.environ:
-        # The update workflow commits only the files that Git already knows.
-        git(repository, "add", "--intent-to-add", "--force", "--", *added)
+    tell_git(repository, added)
     return added
+
+
+def tell_git(repository: Path, names: list[str]) -> None:
+    """Make Git know new files. The update workflow commits only the files it knows."""
+    if names and "GITHUB_ACTIONS" in os.environ:
+        git(repository, "add", "--intent-to-add", "--force", "--", *names)
 
 
 def read_template(folder: Path, values: dict[str, str]) -> dict[str, bytes]:
@@ -817,10 +857,11 @@ def reload(options: argparse.Namespace) -> None:
     if "smia_version" in read_toml(repository / SETTINGS) and not options.from_this_folder:
         update = [sys.executable, str(BASE / "project" / "update.py"), str(repository), *extra]
         sys.exit(subprocess.run(update, check=False).returncode)
-    wanted = wanted_files(
-        read_toml(repository / SETTINGS), rules_in_use(repository, read_record(repository))
-    )
+    settings = read_toml(repository / SETTINGS)
+    apps = apps_in_use(repository, settings)
+    wanted = wanted_files(settings, rules_in_use(repository, read_record(repository)), apps)
     changed = install(repository, wanted, options.replace_edited)
+    tell_git(repository, [name for name in changed if name in apps])
     changed += [name for name in (WORKFLOW, CHECK) if add_workflow(repository, name)]
     changed += add_versions(repository)
     if not changed:
