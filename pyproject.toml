@@ -32,7 +32,7 @@ testpaths = ["tests"]
 # The tests run smia as a command, in copies of its files.
 patch = ["subprocess"]
 disable_warnings = ["no-data-collected"]
-include = ["*/smia.py", "*/smia_command.py", "*/project/*.py", "*/.smia/*.py"]
+include = ["*/smia.py", "*/smia_command.py", "*/app_style.py", "*/project/*.py", "*/.smia/*.py"]
 
 [tool.coverage.paths]
 smia = [".", "*/the tool", "*/smia"]

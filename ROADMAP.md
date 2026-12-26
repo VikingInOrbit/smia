@@ -70,3 +70,16 @@ exports is the realistic goal, and people still make the exports by hand.
 - [ ] **`blender`**, shim: make pictures of the models with Blender's own command.
 - [ ] **`other`**, shim: stays a plain folder. When the same type turns up there more
       than once, give it a kind of its own.
+
+# Milestone: make it easier to move old code to smia
+
+Found when an old Python library became a smia repository:
+
+- [ ] A kind for a Python library. `smia add python` makes a program, with a `main.py`
+      and a start command that a library doesn't need.
+- [ ] `smia adopt` asks for a license, and adds the check workflow at once.
+- [ ] When an old `pyproject.toml` stops `smia add python`, the message also says what to
+      do with a package that has its own `[project]` section.
+- [ ] `smia adopt` asks for the version to continue from when there are no tags.
+- [ ] A command that moves a part to its own repository, and one that adds a dependency
+      on a part in another repository.

@@ -199,7 +199,7 @@ license = "MIT"
 copyright_holder = "Your Name"
 copyright_year = 2026
 smia = "https://github.com/VikingInOrbit/smia.git"
-smia_version = "v0.4.0"
+smia_version = "v0.3.1"
 toolbox_version = "v0.1.0"
 ```
 
@@ -220,7 +220,7 @@ There are three versions, because they change separately. `style_version` is the
 `toolbox_version` is the formatting rules, and `smia_version` is the page layout and the
 tool. `new` fills them in when there are versions to name. While `style_version` and
 `smia_version` are missing, the folders on this computer are used as they are. Without
-`toolbox_version`, the rules are those that smia names. That line needs smia v0.4.0 or
+`toolbox_version`, the rules are those that smia names. That line needs smia v0.3.1 or
 newer.
 
 ## Change a style
@@ -265,6 +265,63 @@ as in LaTeX. A style can also have colours for dark pages. Put `class="dark"` on
 page, or a part of it, to use them there. Programs find them as `colors_dark`.
 A style can have a faint watermark too: `--watermark-image` and `--watermark-opacity`. When you publish a website or package a program, include the files
 it uses, because some tools leave out folders that start with a dot.
+
+### Programs with windows
+
+Every Python program with the same style can look the same. Name the ones that have
+windows in `smia.toml`, above any `[table]`, and run `smia update`:
+
+```toml
+apps = ["my_program"]
+```
+
+Each gets the file `src/my_program/look.py`, which only needs Python's own Tkinter:
+
+```python
+import tkinter as tk
+from tkinter import ttk
+
+from my_program.look import Card, apply, sharp_screen
+
+sharp_screen()  # Before the window is made.
+root = tk.Tk()
+look = apply(root)
+card = Card(root, "Material")
+card.pack(padx=look.px(8), pady=look.px(8))
+card.row("Thickness", ttk.Spinbox(card), "mm")
+root.mainloop()
+```
+
+Run `look.py` by itself to see every widget. smia owns the file, so change the look in
+the style. `smia check` and `smia format` leave it alone. If the part already has a
+`look.py` of its own, commit it, and run `smia update --replace-edited` once.
+
+Websites have the same values as `--app-card`, `--app-gap` and so on in `style.css`, and
+programs in other languages find them under `app` in `style.json`.
+
+A style works without saying anything about programs, because smia works it out from
+the other colours. To decide more yourself, add this to `style.toml`. Every line can be
+left out:
+
+```toml
+[app]
+theme = "dark"      # or "light"
+font = "Segoe UI"
+size = 10           # of the text
+gap = 8             # between cards and buttons
+padding = 14        # inside a card
+corner = 6          # of buttons and fields
+card_corner = 10
+
+[app.colors]
+main = "B81200"     # the one main button
+focus = "4D8DFF"    # around the field in use
+```
+
+The colours are `page`, `card`, `field`, `button`, `hover`, `line`, `text`, `muted`,
+`main`, `main_hover`, `main_text`, `focus` and `warning`, and `good`, `unsure` and
+`none` for a status, each with a `_text` colour. An update tells you if a text is hard
+to read on its background.
 
 ## Let GitHub update a repository
 

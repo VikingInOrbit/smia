@@ -31,6 +31,13 @@ def code_folders(rules: str) -> list[Path]:
     return [path.parent for path in paths if path.exists()]
 
 
+def written_by_smia(folder: Path) -> list[str]:
+    """Return the Python files in a folder that smia wrote, which are left as they are."""
+    record = json.loads((REPOSITORY / ".smia/installed.json").read_text(encoding="utf-8"))
+    start = folder.relative_to(REPOSITORY).as_posix()
+    return [name for name in record if name.startswith(f"{start}/") and name.endswith(".py")]
+
+
 def run(tool: str, *arguments: object) -> bool:
     """Run a formatting tool and tell whether it was satisfied."""
     command = ["uvx", "--quiet", *(str(part) for part in (tool, *arguments))]
@@ -39,7 +46,7 @@ def run(tool: str, *arguments: object) -> bool:
 
 def format_python(folder: Path, check: bool) -> bool:
     """Sort the imports and format the code."""
-    skipped = [f"--exclude={name}" for name in sorted(SKIPPED)]
+    skipped = [f"--exclude={name}" for name in (*sorted(SKIPPED), *written_by_smia(folder))]
     imports = run(
         RUFF, "check", "--quiet", "--select=I", *skipped, *([] if check else ["--fix"]), folder
     )
