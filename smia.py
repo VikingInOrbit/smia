@@ -38,10 +38,12 @@ NOT_CHECKED = f"{INSTALLED}/not_checked.json"
 BRANCH = "smia-style"
 WORKFLOW = ".github/workflows/update-style.yml"
 CHECK = ".github/workflows/check.yml"
-# The check workflow before GitHub gave out versions. It is replaced if nobody changed it.
+# Earlier check workflows. They are replaced if nobody changed them.
 OLD_CHECKS = {
     "7a0cbd0214c205784a9f4b6be387f6301c012ecab46414068443592362245464",
     "b2715a04cb44e035c3f9d6ad663e59f79067f89bd1bf7c441fbbd2e9444cdf46",
+    "945852d457df2c475a113c62b3b4afd36a1cf90d729ce16813433b3c607bbfe8",
+    "3b8e06ecd66425a3eb5765d56a58dddaf8008f7b5bbf222df6f2a119f0d6827d",
 }
 STYLES = tomllib.loads((BASE / "styles.toml").read_text(encoding="utf-8-sig"))
 LICENSES = sorted(path.stem for path in (BASE / "licenses").glob("*.txt"))
@@ -141,26 +143,28 @@ def newest_version(address: str) -> str | None:
     """Return the newest version on a repository's main branch, or None if it has none.
 
     Versions from dev are previews, so they are not offered. Git gets only the tags of the
-    branch that it clones, and here no files. For a folder, that is the branch it is on.
+    branch that it clones, and here no files.
     """
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
         folder = Path(temporary) / "tags.git"
-        result = subprocess.run(
-            [
-                *("git", "clone", "--quiet", "--bare", "--single-branch", "--filter=tree:0"),
-                # Git would otherwise copy a folder whole, with the tags of every branch.
-                *("--no-local", "--", address, str(folder)),
-            ],
-            env=git_environment(address),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        if result.returncode:
-            raise Problem(f"Could not read {address}: {result.stderr.strip()}")
-        return newest_tag(folder)
+        # The branch is named, because dev can be the default. An old repository may have no main.
+        for branch in (["--branch=main"], []):
+            result = subprocess.run(
+                [
+                    *("git", "clone", "--quiet", "--bare", "--single-branch", "--filter=tree:0"),
+                    # Git would otherwise copy a folder whole, with the tags of every branch.
+                    *("--no-local", *branch, "--", address, str(folder)),
+                ],
+                env=git_environment(address),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            if result.returncode == 0:
+                return newest_tag(folder)
+        raise Problem(f"Could not read {address}: {result.stderr.strip()}")
 
 
 def newest_tag(repository: Path, *where: str) -> str | None:
@@ -890,7 +894,9 @@ def adopt(options: argparse.Namespace) -> None:
     git(repository, "switch", "--create", BRANCH)
     write_settings(repository, settings)
     install(repository, wanted)
-    added = [SETTINGS, INSTALLED] + ([WORKFLOW] if add_workflow(repository) else [])
+    added = [SETTINGS, INSTALLED]
+    added += [name for name in (WORKFLOW, CHECK) if add_workflow(repository, name)]
+    added += add_versions(repository)
     # An old ignore rule, such as *.png, must not leave a file out.
     git(repository, "add", "--force", "--", *added)
     git(repository, "commit", "--message", f"Add the {options.style} style")

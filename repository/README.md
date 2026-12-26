@@ -37,7 +37,7 @@ Other kinds are listed as not checked. Add `--level main` to see what `main` nee
 
 GitHub only stops a merge when `main` has a rule for it. Someone who owns the
 repository sets it once, under Settings, Rules, Rulesets, New branch ruleset: make it
-active, include the default branch, tick "Require status checks to pass" and add the
+active, add `main` as the target branch, tick "Require status checks to pass" and add the
 check named `check`. In a private repository this needs GitHub Pro, which is free for
 students.
 
@@ -81,6 +81,10 @@ uv run .smia/version.py my_program major
 The first shows every version. For a MAJOR version, run one of the others on `dev`
 and commit, before the merge into `main`.
 
+- The first push to `main` makes the branch `dev` on GitHub, if there is none. Get it with
+  `git fetch` and `git switch dev`.
+- On a pull request, look at the branch it goes to. GitHub suggests `main`, and that
+  only gives a PATCH.
 - Merge `dev` into `main` with "Create a merge commit". After a squash, Git no longer
   sees that `main` has the work, and the next merge gets conflicts.
 - A preview from `dev` may have failed its checks. Use versions from `main` for real work.
